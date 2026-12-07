@@ -21,6 +21,18 @@ npm run dev
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173).
 
+## Deploy on Render
+
+Create a Render Web Service with these commands:
+
+```bash
+npm ci --include=dev && npm run build
+npm start
+```
+
+The start command serves the production build on `0.0.0.0` using Render's `PORT`
+environment variable (with port `10000` as a fallback).
+
 ## Demo credentials
 - Admin: `admin@pharma.demo` / `admin123`
 - Customer: `customer@pharma.demo` / `customer123`
