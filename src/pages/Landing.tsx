@@ -211,10 +211,10 @@ export default function Landing() {
       <section className="hero-wrap">
         <div className="page-gutter py-10 md:py-16 grid lg:grid-cols-[1.05fr_.95fr] gap-8 items-center">
           <div>
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal/20 bg-teal/5 px-4 py-2 text-xs font-bold tracking-widest text-teal">
+            {/* <div className="inline-flex items-center gap-2 rounded-full border border-teal/20 bg-teal/5 px-4 py-2 text-xs font-bold tracking-widest text-teal">
               <span className="w-2 h-2 rounded-full bg-teal" /> PHARMACEUTICAL
               DISTRIBUTION NETWORK
-            </div>
+            </div> */}
             <h1 className="mt-6 text-4xl md:text-6xl font-extrabold tracking-tight leading-[1.08] text-ink">
               Medicine sourcing,
               <br />
@@ -251,8 +251,8 @@ export default function Landing() {
               <div className="hero-scene-orbit hero-scene-orbit-two" />
               <div className="hero-scene-spark hero-scene-spark-one" />
               <div className="hero-scene-spark hero-scene-spark-two" />
-              <Link
-                to="/catalogue"
+              <a
+                href="#catalogue"
                 className="hero-feature-card"
                 aria-label="Browse pharmaceutical products"
               >
@@ -262,13 +262,13 @@ export default function Landing() {
                 />
                 <span className="hero-feature-shade" />
                 <span className="hero-feature-topline">
-                  <span className="hero-live-dot" /> CURATED PHARMACY SUPPLY
+                  {/* <span className="hero-live-dot" /> CURATED PHARMACY SUPPLY */}
                 </span>
                 <span className="hero-feature-caption">
-                  <span>Trusted products.<br />Dependable supply.</span>
+                  <span>Trusted products<br />Dependable supply</span>
                   <span className="hero-feature-link">Explore catalogue <ArrowUpRight size={16} /></span>
                 </span>
-              </Link>
+              </a>
 
               <div className="hero-info-card hero-stock-card">
                 <span className="hero-info-icon"><ShieldCheck size={17} /></span>

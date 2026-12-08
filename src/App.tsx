@@ -13,6 +13,7 @@ import {
 	AdminDashboard,
 	AdminOrders,
 	AdminProducts,
+	AdminQuotations,
 	MyOrders,
 	Notifications,
 } from './pages/Admin';
@@ -83,6 +84,14 @@ function AppRoutes() {
 				element={
 					<Guard role="admin">
 						<AdminOrders />
+					</Guard>
+				}
+			/>
+			<Route
+				path="/admin/quotations"
+				element={
+					<Guard role="admin">
+						<AdminQuotations />
 					</Guard>
 				}
 			/>

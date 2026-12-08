@@ -259,6 +259,42 @@ export default function Contact() {
 					</div>
 				</div>
 			</div>
+			<footer className="site-footer">
+				<div className="page-gutter footer-grid">
+					<div className="footer-brand">
+						<Link to="/" className="text-xl font-extrabold tracking-tight">
+							<span className="text-teal">＋</span> Pradeep
+							<span className="text-teal">Enterprises</span>
+						</Link>
+						<p className="mt-3 max-w-sm text-sm leading-6 text-white/65">
+							A pharmacy distribution catalogue for browsing products and
+							placing wholesale orders.
+						</p>
+					</div>
+					<div>
+						<h2 className="footer-title">Explore</h2>
+						<Link to="/#categories">Product categories</Link>
+						<Link to="/#catalogue">Medicine catalogue</Link>
+						<Link to="/login">Customer / admin login</Link>
+					</div>
+					<div>
+						<h2 className="footer-title">Get in touch</h2>
+						<a href={`tel:${contactInfo.phoneLink}`}>{contactInfo.phone}</a>
+						<a href={`mailto:${contactInfo.email}`}>{contactInfo.email}</a>
+					</div>
+					<div>
+						<h2 className="footer-title">Visit us</h2>
+						<p className="text-sm leading-6 text-white/65">{contactInfo.address}</p>
+						<p className="text-sm leading-6 text-white/65">
+							Monday – Saturday, 9:00 AM – 6:00 PM
+						</p>
+					</div>
+				</div>
+				<div className="page-gutter footer-bottom">
+					<span>© {new Date().getFullYear()} Pradeep Enterprises</span>
+					<span>Pharmacy distribution catalogue</span>
+				</div>
+			</footer>
 		</main>
 	);
 }

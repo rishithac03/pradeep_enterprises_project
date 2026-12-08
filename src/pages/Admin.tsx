@@ -13,6 +13,98 @@ const formatCurrency = (amount: number) =>
     maximumFractionDigits: 2,
   })}`;
 
+function OrderPrintDocument({ order }: { order: Order }) {
+  return createPortal(
+    <section className="print-document" aria-label="Print document">
+      <header className="print-document-header">
+        <div>
+          <h1>Pradeep Enterprises</h1>
+          <p>{contactInfo.address}</p>
+          <p>{contactInfo.phone} · {contactInfo.email}</p>
+        </div>
+        <div className="print-document-title">
+          <span>{order.type === "quotation" ? "QUOTATION REQUEST" : "PRO FORMA INVOICE"}</span>
+          <b>{order.id}</b>
+        </div>
+      </header>
+
+      <div className="print-document-meta">
+        <div>
+          <span>{order.type === "quotation" ? "Requested on" : "Order date"}</span>
+          <b>
+            {new Date(order.createdAt).toLocaleDateString("en-IN", {
+              day: "2-digit",
+              month: "long",
+              year: "numeric",
+            })}
+          </b>
+        </div>
+        <div>
+          <span>Status</span>
+          <b>{order.status}</b>
+        </div>
+        {order.type !== "quotation" && order.paymentMethod && (
+          <div>
+            <span>Payment method</span>
+            <b>{order.paymentMethod}</b>
+          </div>
+        )}
+      </div>
+
+      <section className="print-document-customer">
+        <div>
+          <h2>{order.type === "quotation" ? "Requested by" : "Billed to"}</h2>
+          <b>{order.businessName || order.customerName}</b>
+          <p>{order.customerName}</p>
+          {order.customerEmail && <p>{order.customerEmail}</p>}
+          {order.customerPhone && <p>{order.customerPhone}</p>}
+        </div>
+        <div>
+          <h2>{order.type === "quotation" ? "Requested delivery address" : "Ship to"}</h2>
+          <p>{order.deliveryAddress}</p>
+        </div>
+      </section>
+
+      <table className="print-document-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Unit price</th>
+            <th>Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          {order.items.map((item, index) => (
+            <tr key={`${order.id}-${item.productId}-${index}`}>
+              <td>{index + 1}</td>
+              <td>{item.name}</td>
+              <td>{item.quantity}</td>
+              <td>{formatCurrency(item.price)}</td>
+              <td>{formatCurrency(item.price * item.quantity)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="print-document-total">
+        <span>{order.type === "quotation" ? "Estimated subtotal" : "Subtotal"}</span>
+        <b>{formatCurrency(order.total)}</b>
+      </div>
+      <p className="print-document-note">
+        {order.type === "quotation"
+          ? "This is a quotation request, not a confirmed offer. Final prices, applicable taxes and delivery charges, if any, are subject to distributor confirmation."
+          : "This pro forma invoice is not a GST tax invoice. Applicable taxes and delivery charges, if any, will be confirmed by the distributor."}
+      </p>
+      <footer className="print-document-footer">
+        Thank you for your business. Please contact us if you have any questions.
+      </footer>
+    </section>,
+    document.body,
+  );
+}
+
 export function AdminDashboard() {
   const [p, S] = useState<Product[]>([]),
     [o, O] = useState<Order[]>([]);
@@ -51,7 +143,8 @@ export function AdminDashboard() {
         {[
           ["Total products", p.length],
           ["Stock units", units],
-          ["Orders / quotes", o.length],
+          ["Orders", o.filter((order) => order.type !== "quotation").length],
+          ["Quotations", o.filter((order) => order.type === "quotation").length],
           ["Order value", `₹${revenue.toLocaleString("en-IN")}`],
         ].map(([k, v]) => (
           <div className="stat">
@@ -60,12 +153,18 @@ export function AdminDashboard() {
           </div>
         ))}
       </div>
-      <div className="grid md:grid-cols-3 gap-4 mt-4">
+      <div className="grid md:grid-cols-4 gap-4 mt-4">
         <Link to="/admin/orders" className="quick">
           <span className="text-xs text-slate-400 block mb-2">
             ORDER MANAGEMENT
           </span>
-          Review {o.length} orders →
+          Review {o.filter((order) => order.type !== "quotation").length} orders →
+        </Link>
+        <Link to="/admin/quotations" className="quick">
+          <span className="text-xs text-slate-400 block mb-2">
+            QUOTATION MANAGEMENT
+          </span>
+          Review {o.filter((order) => order.type === "quotation").length} quotations →
         </Link>
         <Link to="/admin/notifications" className="quick">
           <span className="text-xs text-slate-400 block mb-2">
@@ -90,7 +189,7 @@ export function AdminDashboard() {
             All orders →
           </Link>
         </div>
-        {o.slice(0, 5).length ? (
+        {o.filter((order) => order.type !== "quotation").slice(0, 5).length ? (
           <div className="overflow-x-auto">
             <table>
               <thead>
@@ -103,7 +202,7 @@ export function AdminDashboard() {
                 </tr>
               </thead>
               <tbody>
-                {o.slice(0, 5).map((x) => (
+                {o.filter((order) => order.type !== "quotation").slice(0, 5).map((x) => (
                   <tr key={x.id}>
                     <td>{x.id}</td>
                     <td>{x.customerName}</td>
@@ -554,9 +653,13 @@ export function Notifications() {
     </>
   );
 }
-export function AdminOrders() {
+function AdminSales({ quotationsOnly }: { quotationsOnly: boolean }) {
   const [orders, setOrders] = useState<Order[]>([]),
-    [expanded, setExpanded] = useState<string | null>(null);
+    [expanded, setExpanded] = useState<string | null>(null),
+    [printingOrder, setPrintingOrder] = useState<Order | null>(null);
+  const visibleOrders = orders.filter((order) =>
+    quotationsOnly ? order.type === "quotation" : order.type !== "quotation",
+  );
   async function load() {
     setOrders((await api.get("/orders")).data);
   }
@@ -567,13 +670,26 @@ export function AdminOrders() {
     await api.patch(`/orders/${o.id}`, { status });
     load();
   }
+  useEffect(() => {
+    if (!printingOrder) return;
+
+    const timer = window.setTimeout(() => window.print(), 100);
+    const clearPrintingOrder = () => setPrintingOrder(null);
+    window.addEventListener("afterprint", clearPrintingOrder);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", clearPrintingOrder);
+    };
+  }, [printingOrder]);
   return (
     <>
-      <p className="eyebrow">SALES / FULFILMENT</p>
-      <h1 className="heading mb-2">Customer orders</h1>
+      <p className="eyebrow">{quotationsOnly ? "SALES / QUOTATIONS" : "SALES / FULFILMENT"}</p>
+      <h1 className="heading mb-2">{quotationsOnly ? "Customer quotations" : "Customer orders"}</h1>
       <p className="muted mb-6">
-        Review order items, customer details, delivery address and fulfilment
-        status.
+        {quotationsOnly
+          ? "Review quotation requests, customer details and requested estimates."
+          : "Review order items, customer details, delivery address and fulfilment status."}
       </p>
       <div className="bg-white rounded-2xl p-5 overflow-x-auto border border-slate-100">
         <table>
@@ -586,10 +702,11 @@ export function AdminOrders() {
               <th>Status</th>
               <th>Update</th>
               <th>Details</th>
+              <th>Print</th>
             </tr>
           </thead>
           <tbody>
-            {orders.map((o) => (
+            {visibleOrders.map((o) => (
               <>
                 <tr key={o.id}>
                   <td>
@@ -632,10 +749,20 @@ export function AdminOrders() {
                       {expanded === o.id ? "Hide" : "View"} details
                     </button>
                   </td>
+                  <td>
+                    <button
+                      type="button"
+                      className="secondary !px-2 !py-1 text-xs inline-flex items-center gap-1"
+                      onClick={() => setPrintingOrder(o)}
+                    >
+                      <Printer size={14} />
+                      {quotationsOnly ? "Print quote" : "Print invoice"}
+                    </button>
+                  </td>
                 </tr>
                 {expanded === o.id && (
                   <tr key={`${o.id}-details`}>
-                    <td colSpan={7} className="!bg-slate-50 !whitespace-normal">
+                    <td colSpan={8} className="!bg-slate-50 !whitespace-normal">
                       <div className="grid md:grid-cols-2 gap-5">
                         <div>
                           <b className="text-sm">Ordered products</b>
@@ -685,13 +812,25 @@ export function AdminOrders() {
             ))}
           </tbody>
         </table>
-        {!orders.length && (
-          <p className="text-slate-500 text-sm py-5">No orders yet.</p>
+        {!visibleOrders.length && (
+          <p className="text-slate-500 text-sm py-5">
+            {quotationsOnly ? "No quotations yet." : "No orders yet."}
+          </p>
         )}
       </div>
+      {printingOrder && <OrderPrintDocument order={printingOrder} />}
     </>
   );
 }
+
+export function AdminOrders() {
+  return <AdminSales quotationsOnly={false} />;
+}
+
+export function AdminQuotations() {
+  return <AdminSales quotationsOnly />;
+}
+
 export function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([]),
     [error, setError] = useState(""),
@@ -841,101 +980,7 @@ export function MyOrders() {
           </div>
         )}
       </div>
-      {printingOrder && createPortal(
-        <section className="print-document" aria-label="Print document">
-          <header className="print-document-header">
-            <div>
-              <h1>Pradeep Enterprises</h1>
-              <p>{contactInfo.address}</p>
-              <p>{contactInfo.phone} · {contactInfo.email}</p>
-            </div>
-            <div className="print-document-title">
-              <span>
-                {printingOrder.type === "quotation"
-                  ? "QUOTATION REQUEST"
-                  : "PRO FORMA INVOICE"}
-              </span>
-              <b>{printingOrder.id}</b>
-            </div>
-          </header>
-
-          <div className="print-document-meta">
-            <div>
-              <span>{printingOrder.type === "quotation" ? "Requested on" : "Order date"}</span>
-              <b>
-                {new Date(printingOrder.createdAt).toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "long",
-                  year: "numeric",
-                })}
-              </b>
-            </div>
-            <div>
-              <span>Status</span>
-              <b>{printingOrder.status}</b>
-            </div>
-            {printingOrder.type !== "quotation" && printingOrder.paymentMethod && (
-              <div>
-                <span>Payment method</span>
-                <b>{printingOrder.paymentMethod}</b>
-              </div>
-            )}
-          </div>
-
-          <section className="print-document-customer">
-            <div>
-              <h2>{printingOrder.type === "quotation" ? "Requested by" : "Billed to"}</h2>
-              <b>{printingOrder.businessName || printingOrder.customerName}</b>
-              <p>{printingOrder.customerName}</p>
-              {printingOrder.customerEmail && <p>{printingOrder.customerEmail}</p>}
-              {printingOrder.customerPhone && <p>{printingOrder.customerPhone}</p>}
-            </div>
-            <div>
-              <h2>{printingOrder.type === "quotation" ? "Requested delivery address" : "Ship to"}</h2>
-              <p>{printingOrder.deliveryAddress}</p>
-            </div>
-          </section>
-
-          <table className="print-document-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Description</th>
-                <th>Quantity</th>
-                <th>Unit price</th>
-                <th>Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {printingOrder.items.map((item, index) => (
-                <tr key={`${printingOrder.id}-${item.productId}-${index}`}>
-                  <td>{index + 1}</td>
-                  <td>{item.name}</td>
-                  <td>{item.quantity}</td>
-                  <td>{formatCurrency(item.price)}</td>
-                  <td>{formatCurrency(item.price * item.quantity)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <div className="print-document-total">
-            <span>
-              {printingOrder.type === "quotation" ? "Estimated subtotal" : "Subtotal"}
-            </span>
-            <b>{formatCurrency(printingOrder.total)}</b>
-          </div>
-          <p className="print-document-note">
-            {printingOrder.type === "quotation"
-              ? "This is a quotation request, not a confirmed offer. Final prices, applicable taxes and delivery charges, if any, are subject to distributor confirmation."
-              : "This pro forma invoice is not a GST tax invoice. Applicable taxes and delivery charges, if any, will be confirmed by the distributor."}
-          </p>
-          <footer className="print-document-footer">
-            Thank you for your business. Please contact us if you have any questions.
-          </footer>
-        </section>,
-        document.body,
-      )}
+      {printingOrder && <OrderPrintDocument order={printingOrder} />}
     </>
   );
 }

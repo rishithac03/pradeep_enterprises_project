@@ -10,6 +10,7 @@ import {
 	Activity,
 	Mail,
 	Boxes,
+	FileText,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
@@ -87,6 +88,7 @@ export default function Layout({ children }: { children: ReactNode }) {
 								['/admin', 'Dashboard', LayoutDashboard],
 								['/admin/products', 'Products', Boxes],
 								['/admin/orders', 'Orders', ShoppingBag],
+								['/admin/quotations', 'Quotations', FileText],
 								['/admin/notifications', 'Notifications', Bell],
 								// ['/contact', 'Contact', Mail],
 							]

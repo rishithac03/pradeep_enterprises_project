@@ -185,9 +185,9 @@ export default function Login() {
 
 					<div className="auth-decoration" aria-hidden="true">
 						<div className="auth-decoration-ring" />
-						<div className="auth-capsule">
+						{/* <div className="auth-capsule">
 							<span />
-						</div>
+						</div> */}
 						<div className="auth-decoration-dot" />
 					</div>
 
