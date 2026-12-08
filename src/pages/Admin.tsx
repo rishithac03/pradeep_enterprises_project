@@ -1,9 +1,18 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { RotateCcw, X } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Printer, RotateCcw, X } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { api } from "../services/api";
 import { Product, Order } from "../types";
+import { contactInfo } from "../constants/contactInfo";
+
+const formatCurrency = (amount: number) =>
+  `₹${amount.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+
 export function AdminDashboard() {
   const [p, S] = useState<Product[]>([]),
     [o, O] = useState<Order[]>([]);
@@ -686,7 +695,8 @@ export function AdminOrders() {
 export function MyOrders() {
   const [orders, setOrders] = useState<Order[]>([]),
     [error, setError] = useState(""),
-    [reorderingId, setReorderingId] = useState<string | null>(null);
+    [reorderingId, setReorderingId] = useState<string | null>(null),
+    [printingOrder, setPrintingOrder] = useState<Order | null>(null);
   const { user, replaceCart, notify } = useApp();
   const navigate = useNavigate();
 
@@ -695,6 +705,19 @@ export function MyOrders() {
       .then((r) => setOrders(r.data))
       .catch(() => setError("Could not load your orders. Please try again."));
   }, [user]);
+
+  useEffect(() => {
+    if (!printingOrder) return;
+
+    const timer = window.setTimeout(() => window.print(), 100);
+    const clearPrintingOrder = () => setPrintingOrder(null);
+    window.addEventListener("afterprint", clearPrintingOrder);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("afterprint", clearPrintingOrder);
+    };
+  }, [printingOrder]);
 
   async function reorder(order: Order) {
     setError("");
@@ -756,6 +779,16 @@ export function MyOrders() {
               </div>
               <span className="pill">{o.status}</span>
             </header>
+            <div className="order-history-print-actions">
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => setPrintingOrder(o)}
+              >
+                <Printer size={15} />
+                {o.type === "quotation" ? "Print quotation" : "Print invoice"}
+              </button>
+            </div>
             <div className="order-history-items">
               {o.items.map((item, index) => (
                 <div className="order-history-item" key={`${o.id}-${item.productId}-${index}`}>
@@ -808,6 +841,101 @@ export function MyOrders() {
           </div>
         )}
       </div>
+      {printingOrder && createPortal(
+        <section className="print-document" aria-label="Print document">
+          <header className="print-document-header">
+            <div>
+              <h1>Pradeep Enterprises</h1>
+              <p>{contactInfo.address}</p>
+              <p>{contactInfo.phone} · {contactInfo.email}</p>
+            </div>
+            <div className="print-document-title">
+              <span>
+                {printingOrder.type === "quotation"
+                  ? "QUOTATION REQUEST"
+                  : "PRO FORMA INVOICE"}
+              </span>
+              <b>{printingOrder.id}</b>
+            </div>
+          </header>
+
+          <div className="print-document-meta">
+            <div>
+              <span>{printingOrder.type === "quotation" ? "Requested on" : "Order date"}</span>
+              <b>
+                {new Date(printingOrder.createdAt).toLocaleDateString("en-IN", {
+                  day: "2-digit",
+                  month: "long",
+                  year: "numeric",
+                })}
+              </b>
+            </div>
+            <div>
+              <span>Status</span>
+              <b>{printingOrder.status}</b>
+            </div>
+            {printingOrder.type !== "quotation" && printingOrder.paymentMethod && (
+              <div>
+                <span>Payment method</span>
+                <b>{printingOrder.paymentMethod}</b>
+              </div>
+            )}
+          </div>
+
+          <section className="print-document-customer">
+            <div>
+              <h2>{printingOrder.type === "quotation" ? "Requested by" : "Billed to"}</h2>
+              <b>{printingOrder.businessName || printingOrder.customerName}</b>
+              <p>{printingOrder.customerName}</p>
+              {printingOrder.customerEmail && <p>{printingOrder.customerEmail}</p>}
+              {printingOrder.customerPhone && <p>{printingOrder.customerPhone}</p>}
+            </div>
+            <div>
+              <h2>{printingOrder.type === "quotation" ? "Requested delivery address" : "Ship to"}</h2>
+              <p>{printingOrder.deliveryAddress}</p>
+            </div>
+          </section>
+
+          <table className="print-document-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Unit price</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {printingOrder.items.map((item, index) => (
+                <tr key={`${printingOrder.id}-${item.productId}-${index}`}>
+                  <td>{index + 1}</td>
+                  <td>{item.name}</td>
+                  <td>{item.quantity}</td>
+                  <td>{formatCurrency(item.price)}</td>
+                  <td>{formatCurrency(item.price * item.quantity)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="print-document-total">
+            <span>
+              {printingOrder.type === "quotation" ? "Estimated subtotal" : "Subtotal"}
+            </span>
+            <b>{formatCurrency(printingOrder.total)}</b>
+          </div>
+          <p className="print-document-note">
+            {printingOrder.type === "quotation"
+              ? "This is a quotation request, not a confirmed offer. Final prices, applicable taxes and delivery charges, if any, are subject to distributor confirmation."
+              : "This pro forma invoice is not a GST tax invoice. Applicable taxes and delivery charges, if any, will be confirmed by the distributor."}
+          </p>
+          <footer className="print-document-footer">
+            Thank you for your business. Please contact us if you have any questions.
+          </footer>
+        </section>,
+        document.body,
+      )}
     </>
   );
 }

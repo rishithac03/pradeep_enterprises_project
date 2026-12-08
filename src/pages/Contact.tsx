@@ -1,10 +1,22 @@
 import { FormEvent, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, Clock3, Mail, MapPin, Phone } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+	ArrowRight,
+	ArrowUpRight,
+	Clock3,
+	LogOut,
+	Mail,
+	MapPin,
+	Phone,
+	ShoppingCart,
+} from 'lucide-react';
 import { api } from '../services/api';
 import { contactInfo } from '../constants/contactInfo';
+import { useApp } from '../context/AppContext';
 
 export default function Contact() {
+	const { user, logout } = useApp();
+	const nav = useNavigate();
 	const [name, setName] = useState('');
 	const [email, setEmail] = useState('');
 	const [phone, setPhone] = useState('');
@@ -42,18 +54,79 @@ export default function Contact() {
 
 	return (
 		<main className="min-h-screen bg-mist">
-			<header className="border-b border-slate-100 bg-white">
+			<header className="sticky top-0 z-30 border-b border-slate-100 bg-white/95 backdrop-blur">
 				<div className="page-gutter flex min-h-16 items-center justify-between gap-4">
-					<Link to="/" className="font-extrabold text-xl tracking-tight text-ink">
+					<Link to="/" className="shrink-0 font-extrabold text-xl tracking-tight">
 						<span className="text-teal">＋</span> Pradeep
 						<span className="text-teal">Enterprises</span>
 					</Link>
-					<Link to="/" className="text-sm font-semibold text-teal">
-						<ArrowLeft className="mr-1 inline" size={15} />
-						Back to home
-					</Link>
+					<nav className="hidden items-center gap-6 text-sm font-semibold text-slate-600 lg:flex">
+						<Link to="/#categories" className="hover:text-teal">Categories</Link>
+						<Link to="/#catalogue" className="hover:text-teal">Catalogue</Link>
+						<Link to="/#why-us" className="hover:text-teal">About</Link>
+						<Link to="/contact" className="text-teal">Contact</Link>
+					</nav>
+					<div className="flex items-center gap-2">
+						{user?.role === 'customer' && (
+							<>
+								<Link
+									to="/my-orders"
+									className="hidden text-sm font-semibold text-slate-600 md:inline"
+								>
+									My orders
+								</Link>
+								<Link to="/cart" className="secondary !px-3 !py-2">
+									<ShoppingCart size={16} /> Cart
+								</Link>
+							</>
+						)}
+						<Link
+							to={
+								user
+									? user.role === 'admin'
+										? '/admin'
+										: '/catalogue'
+									: '/login'
+							}
+							className="primary !px-3 !py-2"
+						>
+							{user
+								? user.role === 'admin'
+									? 'Dashboard'
+									: 'Catalogue'
+								: 'Sign in'}
+							<ArrowUpRight size={16} />
+						</Link>
+						{user && (
+							<button
+								onClick={() => {
+									logout();
+									nav('/');
+								}}
+								className="hidden items-center gap-2 text-sm font-semibold text-slate-600 hover:text-teal sm:flex"
+							>
+								<LogOut size={16} /> Logout
+							</button>
+						)}
+					</div>
 				</div>
 			</header>
+			<div className="home-contact-strip">
+				<div className="page-gutter">
+					<a href={`tel:${contactInfo.phoneLink}`}>
+						<Phone size={13} />
+						{contactInfo.phone}
+					</a>
+					<a href={`mailto:${contactInfo.email}`}>
+						<Mail size={13} />
+						{contactInfo.email}
+					</a>
+					<span>
+						<MapPin size={13} />
+						{contactInfo.address}
+					</span>
+				</div>
+			</div>
 
 			<div className="page-gutter contact-page-content">
 				<div className="contact-panel">
